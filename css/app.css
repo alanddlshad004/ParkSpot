@@ -128,6 +128,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .step button:active{transform:scale(.88)}.step .mi{background:var(--ps);color:var(--p)}.step .pl{background:var(--p);color:#fff}.step button[disabled]{opacity:.35}
 .step .amt{text-align:center}.step .amt b{display:block;font-size:22px;font-weight:700;animation:pop .3s}
 .prev{background:var(--ps);border-radius:18px;padding:16px;display:grid;gap:10px}
+.paywith{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:18px}
+.paywith .th{width:44px;height:32px;border-radius:10px;background:var(--p);color:#fff;display:grid;place-items:center;flex:none}
+.paywith button{color:var(--p);font-weight:600;min-height:44px;padding:0 6px}
+.undo{padding:14px 18px;width:100%;gap:12px}.undo .lnk{color:var(--p);font-weight:600;white-space:nowrap}
 .pass{background:var(--sf);border-radius:32px;padding:24px;display:grid;justify-items:center;gap:14px;width:342px;max-width:calc(100% - 32px);box-shadow:var(--float);animation:up .45s cubic-bezier(.3,1.4,.5,1)}
 .qr{width:196px;height:196px;border-radius:18px;border:1.5px solid var(--line);padding:16px;position:relative}
 .qr svg{width:100%;height:100%}

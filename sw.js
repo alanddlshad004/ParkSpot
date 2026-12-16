@@ -1,5 +1,5 @@
 // ParkSpot service worker: makes the app installable and usable offline.
-const CACHE = 'parkspot-v1';
+const CACHE = 'parkspot-v2';
 const FILES = [
   './', 'index.html', 'css/app.css',
   'js/core.js', 'js/map.js', 'js/views-browse.js', 'js/views-booking.js', 'js/app.js',

@@ -22,12 +22,16 @@ star:'<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.5
 cal:'<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>'};
 const ic=(n,s=22,x='')=>`<svg class="i" viewBox="0 0 24 24" style="width:${s}px;height:${s}px" ${x} aria-hidden="true">${I[n]}</svg>`;
 const fmt=k=>(k*1000).toLocaleString('en-US')+' IQD';
-const pad=h=>h+':00';
+// Hours past midnight wrap to the real clock time: 27 -> "3:00 tomorrow", never "27:00".
+const clock=h=>{h=((h%24)+24)%24;return (h===0?'00':h)+':00'};
+const pad=h=>clock(h)+(h>=24?' tomorrow':'');
+const MAXEND=33; // a stay can last at most 24 hours: 9:00 today to 9:00 tomorrow
+const CARDS={fib:['FIB •••• 4242','First Iraqi Bank · 08/28'],qi:['Qi Card •••• 0002','Demo card · always declines']};
 const G={citadel:{id:'citadel',name:'Citadel Square Garage',dist:300,rate:1,spots:12,covered:true,meta:'300 m · 12 spots free',feat:[['umb','Covered'],['shield','Guarded 24/7'],['car','Valet']],eta:'4 min'},
  gulan:{id:'gulan',name:'Gulan Street Parking',dist:650,rate:1.5,spots:5,covered:false,meta:'650 m · 5 spots free',feat:[['shield','Guarded 24/7'],['clock','Open 24/7']],eta:'6 min'},
  family:{id:'family',name:'Family Mall Parking',dist:1400,rate:.5,spots:40,covered:true,meta:'1.4 km · 40 spots · shaded',feat:[['umb','Covered'],['car','Valet']],eta:'9 min'}};
 const STAYS=[['Morning',4,13,'9:00 – 13:00'],['Workday',8,17,'9:00 – 17:00'],['All day',12,21,'9:00 – 21:00']];
-const S={g:'citadel',stay:1,pay:'fib',remind:true,session:false,end:17,total:8,extra:1,sort:0,chips:{Covered:true,Valet:false,'Near Citadel':false},fav:{citadel:true},acc:false,sets:{rem:true,face:false,share:false}};
+const S={g:'citadel',stay:1,pay:'fib',remind:true,session:false,end:17,total:8,extra:1,lastAdd:null,pickCard:false,addErr:'',sort:0,chips:{Covered:true,Valet:false,'Near Citadel':false},fav:{citadel:true},acc:false,sets:{rem:true,face:false,share:false}};
 let hist=[], cur=null, overlay=null;
 const stayTotal=()=>Math.round(STAYS[S.stay][1]*G[S.g].rate*10)/10;
 function statusBar(light){return `<div class="sb" style="color:${light?'#fff':'var(--ink)'};background:${light?'transparent':'inherit'}"><span>9:41</span><i><b style="height:4px"></b><b style="height:7px"></b><b style="height:10px"></b><b style="height:13px"></b><svg viewBox="0 0 26 13" width="26" height="13" style="margin-left:6px"><rect x=".5" y=".5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor"/><rect x="3" y="3" width="17" height="7" rx="1.5" fill="currentColor"/></svg></i></div>`}

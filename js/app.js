@@ -1,7 +1,7 @@
 {
 const V=window.V;
 const TITLES={welcome:'Welcome',home:'Home',find:'Find parking',garage:'Garage',checkout:'Checkout',declined:'Payment declined',reserved:'Reserved',extended:'Time added',parking:'My parking',account:'Account'};
-const KEY='parkspot-demo-v1', KEEP=['g','stay','pay','remind','session','end','total','sort','chips','fav','sets','weekday'];
+const KEY='parkspot-demo-v1', KEEP=['g','stay','pay','remind','session','end','total','sort','chips','fav','sets','weekday','lastAdd'];
 function save(){ try{const o={};KEEP.forEach(k=>o[k]=S[k]);localStorage.setItem(KEY,JSON.stringify(o))}catch(e){} }
 function load(){ try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o)KEEP.forEach(k=>{if(k in o)S[k]=o[k]})}catch(e){} }
 const live=document.createElement('div');live.className='sr';live.setAttribute('aria-live','polite');live.setAttribute('role','status');document.body.appendChild(live);
@@ -52,15 +52,26 @@ function open(html,cls='scrim'){ const prev=document.activeElement; closeOverlay
  setTimeout(()=>{ const f=focusables(o); (f[0]||o.firstChild).focus?.({preventScroll:true}); },30);
  return o; }
 function reserve(){ const o=open(`<div class="busy" role="alertdialog" aria-modal="true" aria-label="Saving your space" tabindex="-1"><div class="dots"><b></b><b></b><b></b></div><h2 class="title" style="font-size:24px">Saving your space…</h2><p class="sm mut">Holding spot B14 at ${G[S.g].name}</p></div>`); o.dataset.lock=1; announce('Saving your space');
- setTimeout(()=>{ closeOverlay(); if(S.pay==='qi'){ go('declined',{replace:true}); } else { S.session=true; S.end=STAYS[S.stay][2]; S.total=stayTotal(); save(); go('reserved',{replace:true}); } },1600); }
-function addTime(){ S.extra=1; const draw=()=>{ const ne=S.end+S.extra, nt=Math.round((S.total+S.extra*G[S.g].rate)*10)/10;
+ setTimeout(()=>{ closeOverlay(); if(S.pay==='qi'){ go('declined',{replace:true}); } else { S.session=true; S.lastAdd=null; S.end=STAYS[S.stay][2]; S.total=stayTotal(); save(); go('reserved',{replace:true}); } },1600); }
+function addTime(){ if(MAXEND-S.end<1){toast('You have reached the 24-hour limit');return} S.extra=1; S.pickCard=false; S.addErr=''; const rate=G[S.g].rate;
+ const draw=()=>{ const max=Math.min(3,MAXEND-S.end), cost=S.extra*rate, ne=S.end+S.extra, nt=Math.round((S.total+cost)*10)/10, c=CARDS[S.pay]||CARDS.fib;
   return `<div class="handle"></div><h2 class="title">Add more time</h2><p class="sm mut">Same space · no need to move your car</p>
-  <div class="card step"><button class="mi" data-st="-1" ${S.extra<=1?'disabled':''} aria-label="One hour less">${ic('minus')}</button><span class="amt"><b>+${S.extra} ${S.extra===1?'hour':'hours'}</b><span class="sm mut">+${fmt(S.extra*G[S.g].rate)}</span></span><button class="pl" data-st="1" ${S.extra>=3?'disabled':''} aria-label="One hour more">${ic('plus')}</button></div>
+  <div class="card step"><button class="mi" data-st="-1" ${S.extra<=1?'disabled':''} aria-label="One hour less">${ic('minus')}</button><span class="amt"><b>+${S.extra} ${S.extra===1?'hour':'hours'}</b><span class="sm mut">+${fmt(cost)}</span></span><button class="pl" data-st="1" ${S.extra>=max?'disabled':''} aria-label="One hour more">${ic('plus')}</button></div>
+  ${max<3?'<p class="sm mut" style="text-align:center">A stay can last up to 24 hours (until 9:00 tomorrow).</p>':''}
   <div class="prev"><div class="row"><span>New end time</span><b class="h" style="color:var(--p)">${pad(ne)}</b></div><div class="row"><span>New total</span><b>${fmt(nt)}</b></div></div>
-  <button class="btn" data-act="confirmtime">Confirm extra time</button><button data-act="close" style="color:var(--p);font-weight:600;min-height:44px">Cancel</button>`; };
- const o=open('<div class="bsheet" role="dialog" aria-modal="true" aria-label="Add more time"></div>'); const sh=o.firstChild; sh.innerHTML=draw(); sh._draw=()=>{const f=sig(document.activeElement);sh.innerHTML=draw();const n=f&&sh.querySelector(f);(n&&!n.disabled?n:sh.querySelector('[data-st]:not([disabled])')).focus();announce(sh.querySelector('.amt b').textContent+', new end time '+pad(S.end+S.extra))}; }
-function confirmTime(){ const sh=overlay.firstChild; overlay.dataset.lock=1; announce('Adding time'); sh.innerHTML=`<div role="status" style="display:grid;justify-items:center;gap:14px;padding:60px 0 80px"><div class="dots"><b></b><b></b><b></b></div><h2 class="title">Adding time…</h2><p class="mut">Same space, now until ${pad(S.end+S.extra)}</p></div>`;
- setTimeout(()=>{ S.total=Math.round((S.total+S.extra*G[S.g].rate)*10)/10; S.end+=S.extra; save(); closeOverlay(true); go('extended'); },1400); }
+  ${S.pickCard?`<div class="pay" role="radiogroup" aria-label="Pay with">${Object.entries(CARDS).map(([k,[a,b]])=>`<button role="radio" aria-checked="${S.pay===k}" class="${S.pay===k?'on':''}" data-pay="${k}"><span class="th">${ic('card',20)}</span><span><b>${a}</b><br><span class="sm mut">${b}</span></span><span class="radio"></span></button>`).join('')}</div>`
+   :`<div class="paywith"><span class="th">${ic('card',20)}</span><span style="flex:1"><span class="sm mut">Pay with</span><br><b>${c[0]}</b></span><button data-act="changecard" aria-label="Change card. Now paying with ${c[0]}">Change</button></div>`}
+  ${S.addErr?`<p class="errmsg" role="alert">${ic('alert',16)} ${S.addErr}</p>`:''}
+  <button class="btn" data-act="confirmtime">Pay ${fmt(cost)} and add time</button><button data-act="close" style="color:var(--p);font-weight:600;min-height:44px">Cancel</button>`; };
+ const o=open('<div class="bsheet" role="dialog" aria-modal="true" aria-label="Add more time"></div>'); const sh=o.firstChild; sh.innerHTML=draw();
+ sh._draw=(sel,say)=>{const f=sel||sig(document.activeElement);sh.innerHTML=draw();const n=f&&sh.querySelector(f);(n&&!n.disabled?n:sh.querySelector('[data-st]:not([disabled])')).focus();announce(say||sh.querySelector('.amt b').textContent+', new end time '+pad(S.end+S.extra))}; }
+function confirmTime(){ const sh=overlay.firstChild, keep=sh.innerHTML, cost=Math.round(S.extra*G[S.g].rate*10)/10; overlay.dataset.lock=1; announce('Adding time'); sh.innerHTML=`<div role="status" style="display:grid;justify-items:center;gap:14px;padding:60px 0 80px"><div class="dots"><b></b><b></b><b></b></div><h2 class="title">Adding time…</h2><p class="mut">Charging ${(CARDS[S.pay]||CARDS.fib)[0]} · now until ${pad(S.end+S.extra)}</p></div>`;
+ setTimeout(()=>{
+  if(S.pay==='qi'){ delete overlay.dataset.lock; sh.innerHTML=keep; S.pickCard=true; S.addErr='Qi Card •••• 0002 was declined. You have not been charged. Pick another card.'; sh._draw('[data-pay="fib"]',S.addErr); return; }
+  S.lastAdd={h:S.extra,cost,end:S.end,total:S.total}; S.total=Math.round((S.total+cost)*10)/10; S.end+=S.extra; save(); closeOverlay(true); go('extended'); },1400); }
+function undoTime(){ const u=S.lastAdd; if(!u)return; S.end=u.end; S.total=u.total; S.lastAdd=null; save();
+ if(cur.dataset.v==='parking')refresh(); else go('parking',{replace:true});
+ toast(`Extra time removed · ${fmt(u.cost)} refunded`); }
 function pass(){ open(`<div class="pass" role="dialog" aria-modal="true" aria-label="Entry pass"><div class="row" style="gap:10px;align-self:start"><span class="logo" style="background:var(--p);color:#fff">P</span><span><span class="lbl" style="color:var(--p)">Entry pass</span><br><b class="h">${G[S.g].name}</b></span></div>
  <div class="qr">${qr()}</div><p class="code" style="font-size:36px;letter-spacing:4px;color:var(--ink)">PS-2048</p><p class="row" style="gap:8px;color:var(--ok);font-weight:600"><span class="pulse"></span>Spot B14 · Level 2 · Valid today</p>
  <p class="sm mut" style="text-align:center">Hold your phone under the scanner at the barrier. Turn up the brightness for a quicker scan.</p><button class="btn" data-act="close">Done</button></div>`); }
@@ -83,14 +94,14 @@ phone.addEventListener('click',e=>{ const t=e.target.closest('button,[data-garag
  if(d.chip){ S.chips[d.chip]=!S.chips[d.chip]; t.classList.toggle('on'); t.setAttribute('aria-pressed',S.chips[d.chip]); return; }
  if(d.sort){ S.sort=+d.sort; refresh(); announce(window.sorted().length+' garages, sorted by '+['nearest','cheapest','covered only'][S.sort]); return; }
  if(d.stay){ S.stay=+d.stay; refresh(); announce(STAYS[S.stay][0]+', total '+fmt(stayTotal())); return; }
- if(d.pay){ S.pay=d.pay; const box=t.parentNode; box.querySelectorAll('button').forEach(b=>{const on=b.dataset.pay===S.pay;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}); return; }
+ if(d.pay){ S.pay=d.pay; const box=t.parentNode; box.querySelectorAll('button').forEach(b=>{const on=b.dataset.pay===S.pay;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}); if(overlay&&S.addErr){S.addErr='';const m=overlay.querySelector('.errmsg');if(m)m.remove()} return; }
  if(d.tog){ if(d.tog==='remind')S.remind=!S.remind; if(d.tog==='weekday')S.weekday=!S.weekday; t.classList.toggle('on'); t.setAttribute('aria-checked',t.classList.contains('on')); return; }
  if(d.set){ S.sets[d.set]=!S.sets[d.set]; t.classList.toggle('on'); t.setAttribute('aria-checked',S.sets[d.set]); return; }
- if(d.st){ S.extra=Math.max(1,Math.min(3,S.extra+ +d.st)); overlay.firstChild._draw(); return; }
+ if(d.st){ S.extra=Math.max(1,Math.min(3,MAXEND-S.end,S.extra+ +d.st)); overlay.firstChild._draw(); return; }
  const a=d.act; if(!a)return;
  if(a==='back')back(); if(a==='acc'){S.acc=!S.acc;t.parentNode.classList.toggle('open');t.setAttribute('aria-expanded',S.acc)}
- if(a==='reserve')reserve(); if(a==='addtime')addTime(); if(a==='confirmtime')confirmTime(); if(a==='pass')pass(); if(a==='close')closeOverlay();
- if(a==='signout'){ S.session=false; S.end=17; S.total=8; S.pay='fib'; hist=[]; try{localStorage.removeItem(KEY)}catch(e){} go('welcome',{replace:true,dir:'back'}); toast('Signed out · demo reset'); }
+ if(a==='reserve')reserve(); if(a==='addtime')addTime(); if(a==='confirmtime')confirmTime(); if(a==='undotime')undoTime(); if(a==='changecard'){S.pickCard=true;overlay.firstChild._draw(`[data-pay="${S.pay}"]`,'Choose a card');} if(a==='pass')pass(); if(a==='close')closeOverlay();
+ if(a==='signout'){ S.session=false; S.lastAdd=null; S.end=17; S.total=8; S.pay='fib'; hist=[]; try{localStorage.removeItem(KEY)}catch(e){} go('welcome',{replace:true,dir:'back'}); toast('Signed out · demo reset'); }
 });
 phone.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-garage],[data-pin]')){e.preventDefault();e.target.click()} if(e.key==='Escape'&&overlay&&!overlay.dataset.lock)closeOverlay();
  const g=e.target.closest('[role=radiogroup],[role=tablist]'); if(g&&['ArrowRight','ArrowLeft','ArrowDown','ArrowUp'].includes(e.key)){ const it=[...g.querySelectorAll('button')]; const i=it.indexOf(e.target); if(i<0)return; e.preventDefault(); const n=it[(i+(e.key==='ArrowRight'||e.key==='ArrowDown'?1:it.length-1))%it.length]; n.focus(); n.click(); } });
